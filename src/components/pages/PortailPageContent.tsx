@@ -1,20 +1,46 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Lock, Eye, EyeOff, ArrowRight, Shield, Smartphone, FileText, Bell, MessageSquare, CreditCard } from "lucide-react";
-import AnimatedSection from "@/components/shared/AnimatedSection";
+import {
+  Lock, Eye, EyeOff, ArrowRight, Shield,
+  Smartphone, FileText, Bell, MessageSquare, CreditCard
+} from "lucide-react";
+import { loginApi } from "@/lib/api";
 
 const features = [
-  { icon: FileText, label: "Bulletins & Notes", color: "text-teal" },
-  { icon: Bell, label: "Notifications", color: "text-orange" },
-  { icon: MessageSquare, label: "Messagerie", color: "text-blue-500" },
-  { icon: CreditCard, label: "Paiements", color: "text-green-600" },
+  { icon: FileText,     label: "Bulletins & Notes", color: "text-teal" },
+  { icon: Bell,         label: "Notifications",     color: "text-orange" },
+  { icon: MessageSquare,label: "Messagerie",         color: "text-blue-500" },
+  { icon: CreditCard,   label: "Paiements",          color: "text-green-600" },
 ];
 
 export default function PortailPageContent() {
+  const router = useRouter();
+
   const [showPassword, setShowPassword] = useState(false);
-  const [tab, setTab] = useState<"login" | "first">("login");
+  const [tab, setTab]                   = useState<"login" | "first">("login");
+  const [email, setEmail]               = useState("");
+  const [password, setPassword]         = useState("");
+  const [error, setError]               = useState("");
+  const [loading, setLoading]           = useState(false);
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const { token, user } = await loginApi(email, password);
+      localStorage.setItem("scolapp_token", token);
+      localStorage.setItem("scolapp_user", JSON.stringify(user));
+      router.push("/portail/dashboard");
+    } catch (err: any) {
+      setError(err.message || "Erreur de connexion");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-navy via-navy-dark to-[#0d2440] relative overflow-hidden">
@@ -79,17 +105,29 @@ export default function PortailPageContent() {
 
           <div className="p-8">
             {tab === "login" ? (
-              <form className="space-y-5">
+              <form onSubmit={handleLogin} className="space-y-5">
+
+                {/* Error message */}
+                {error && (
+                  <div className="bg-red-500/20 border border-red-500/40 text-red-300 text-sm rounded-xl px-4 py-3">
+                    {error}
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-sm font-bold text-white/80 mb-2">
                     Identifiant (email ou ID élève)
                   </label>
                   <input
                     type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
                     className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:border-teal focus:bg-white/15 transition-all"
                     placeholder="votre@email.com"
                   />
                 </div>
+
                 <div>
                   <label className="block text-sm font-bold text-white/80 mb-2">
                     Mot de passe
@@ -97,6 +135,9 @@ export default function PortailPageContent() {
                   <div className="relative">
                     <input
                       type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
                       className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:border-teal focus:bg-white/15 transition-all pr-12"
                       placeholder="••••••••"
                     />
@@ -122,9 +163,22 @@ export default function PortailPageContent() {
 
                 <button
                   type="submit"
-                  className="w-full btn-teal justify-center text-base !py-4"
+                  disabled={loading}
+                  className="w-full btn-teal justify-center text-base !py-4 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Se connecter <ArrowRight size={18} />
+                  {loading ? (
+                    <span className="flex items-center gap-2 justify-center">
+                      <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+                      </svg>
+                      Connexion en cours...
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2 justify-center">
+                      Se connecter <ArrowRight size={18} />
+                    </span>
+                  )}
                 </button>
               </form>
             ) : (
@@ -149,7 +203,7 @@ export default function PortailPageContent() {
                 </button>
                 <p className="text-white/50 text-xs text-center">
                   Vous n&apos;avez pas reçu votre code ?{" "}
-                  <a href="mailto:support@petitsfutes.com" className="text-teal hover:underline">
+                  <a href="mailto:support@scolapp.com" className="text-teal hover:underline">
                     Contactez le support
                   </a>
                 </p>
@@ -165,7 +219,7 @@ export default function PortailPageContent() {
           transition={{ delay: 0.5 }}
           className="mt-8 flex flex-wrap justify-center gap-4"
         >
-          {features.map((f, i) => (
+          {features.map((f) => (
             <div key={f.label} className="flex items-center gap-2 glass-card-dark rounded-full px-4 py-2 text-xs font-medium text-white/70">
               <f.icon size={14} className={f.color} />
               {f.label}
