@@ -15,5 +15,5 @@ export async function loginApi(email: string, password: string) {
     throw new Error(err.message || "Erreur de connexion");
   }
 
-  return res.json();
+  return res.json(); // { token, user, redirect }
 }

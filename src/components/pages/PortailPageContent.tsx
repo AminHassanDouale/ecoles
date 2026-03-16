@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   Lock, Eye, EyeOff, ArrowRight, Shield,
@@ -9,16 +8,16 @@ import {
 } from "lucide-react";
 import { loginApi } from "@/lib/api";
 
+const LARAVEL_URL = process.env.NEXT_PUBLIC_LARAVEL_URL ?? "https://ecolesfutes.scolapp.com";
+
 const features = [
-  { icon: FileText,     label: "Bulletins & Notes", color: "text-teal" },
-  { icon: Bell,         label: "Notifications",     color: "text-orange" },
-  { icon: MessageSquare,label: "Messagerie",         color: "text-blue-500" },
-  { icon: CreditCard,   label: "Paiements",          color: "text-green-600" },
+  { icon: FileText,      label: "Bulletins & Notes", color: "text-teal" },
+  { icon: Bell,          label: "Notifications",     color: "text-orange" },
+  { icon: MessageSquare, label: "Messagerie",         color: "text-blue-500" },
+  { icon: CreditCard,    label: "Paiements",          color: "text-green-600" },
 ];
 
 export default function PortailPageContent() {
-  const router = useRouter();
-
   const [showPassword, setShowPassword] = useState(false);
   const [tab, setTab]                   = useState<"login" | "first">("login");
   const [email, setEmail]               = useState("");
@@ -31,10 +30,11 @@ export default function PortailPageContent() {
     setError("");
     setLoading(true);
     try {
-      const { token, user } = await loginApi(email, password);
+      const { token, user, redirect } = await loginApi(email, password);
       localStorage.setItem("scolapp_token", token);
       localStorage.setItem("scolapp_user", JSON.stringify(user));
-      router.push("/portail/dashboard");
+      // Redirect to Laravel portal based on role
+      window.location.href = `${LARAVEL_URL}${redirect}`;
     } catch (err: any) {
       setError(err.message || "Erreur de connexion");
     } finally {
