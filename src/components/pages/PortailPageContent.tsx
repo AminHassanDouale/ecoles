@@ -33,8 +33,13 @@ export default function PortailPageContent() {
       const { token, user, redirect } = await loginApi(email, password);
       localStorage.setItem("scolapp_token", token);
       localStorage.setItem("scolapp_user", JSON.stringify(user));
-      // Redirect to Laravel portal based on role
-      window.location.href = `${LARAVEL_URL}${redirect}`;
+
+      // Pass token to Laravel so it can create a session
+      const params = new URLSearchParams({
+        token: token,
+        redirect: redirect,
+      });
+      window.location.href = `${LARAVEL_URL}/auth/token-login?${params.toString()}`;
     } catch (err: any) {
       setError(err.message || "Erreur de connexion");
     } finally {
@@ -198,7 +203,7 @@ export default function PortailPageContent() {
                     maxLength={14}
                   />
                 </div>
-                <button className="w-full btn-teal justify-center !py-4">
+                <button className="w-full btn-teal justify-center !py-4 flex items-center gap-2">
                   Activer mon compte <Lock size={18} />
                 </button>
                 <p className="text-white/50 text-xs text-center">
